@@ -10,11 +10,11 @@ const HAND_CONNECTIONS = [
 ];
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
-const FIST_HOLD_MS = 520;
-const NEXT_HOLD_MS = 560;
+const FIST_HOLD_MS = 480;
+const NEXT_HOLD_MS = 450;
 
-function dist2D(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+function dist2D(a, b, aspect = 1) {
+  return Math.hypot((a.x - b.x) * aspect, a.y - b.y);
 }
 
 function isMobileBrowser() {
@@ -374,14 +374,19 @@ export class QuizHandTracker {
 
   _analyzeLandmarks(lm, now) {
     const wrist = lm[0];
-    const handScale = Math.max(dist2D(wrist, lm[9]), 0.05);
+    const vw = this.canvasEl.width || 640;
+    const vh = this.canvasEl.height || 480;
+    const aspect = vw / vh;
+    const d = (a, b) => dist2D(a, b, aspect);
 
-    // Distance-ratio + straightness check for the 4 main fingers
+    const handScale = Math.max(d(wrist, lm[9]), 0.05);
+
+    // Aspect-corrected, tilt-tolerant finger extension check (works reliably on angled portrait mobile cameras)
     const isFingerOpen = (tip, pip, mcp) => {
-      const tipDist = dist2D(lm[tip], wrist);
-      const pipDist = dist2D(lm[pip], wrist);
-      const mcpDist = dist2D(lm[mcp], wrist);
-      return tipDist > pipDist * 1.07 && tipDist > mcpDist * 1.16;
+      const tipDist = d(lm[tip], wrist);
+      const pipDist = d(lm[pip], wrist);
+      const mcpDist = d(lm[mcp], wrist);
+      return tipDist > pipDist * 1.035 && tipDist > mcpDist * 1.1;
     };
 
     const indexOpen = isFingerOpen(8, 6, 5);
@@ -389,11 +394,17 @@ export class QuizHandTracker {
     const ringOpen = isFingerOpen(16, 14, 13);
     const pinkyOpen = isFingerOpen(20, 18, 17);
 
-    // Strict thumb extension check to cleanly separate 4 fingers (D, thumb tucked) from 5 fingers (open palm neutral)
-    const thumbToPinkyRatio = dist2D(lm[4], lm[17]) / Math.max(dist2D(lm[3], lm[17]), 0.001);
-    const thumbToIndexScale = dist2D(lm[4], lm[5]) / handScale;
-    const thumbClearlyOpen = thumbToPinkyRatio > 1.1 && thumbToIndexScale > 0.45;
-    const thumbClearlyTucked = thumbToPinkyRatio < 1.07 || thumbToIndexScale < 0.42;
+    // Aspect-corrected thumb abduction check using distance to middle MCP (9) & index MCP (5):
+    // Spread 5-finger palm has thumb tip far from middle knuckle (>0.62*scale);
+    // Tucked 4-finger (D) folds thumb inward toward palm (<0.52*scale).
+    const thumbToMidMcp = d(lm[4], lm[9]) / handScale;
+    const thumbToIndexMcp = d(lm[4], lm[5]) / handScale;
+    const thumbToPinkyRatio = d(lm[4], lm[17]) / Math.max(d(lm[3], lm[17]), 0.001);
+    const thumbClearlyOpen =
+      (thumbToMidMcp > 0.6 && thumbToIndexMcp > 0.34) ||
+      (thumbToPinkyRatio > 1.08 && thumbToIndexMcp > 0.38);
+    const thumbClearlyTucked =
+      thumbToMidMcp < 0.52 || thumbToIndexMcp < 0.31;
 
     const fourCount =
       (indexOpen ? 1 : 0) +
@@ -563,7 +574,7 @@ export class QuizHandTracker {
         this.ringProgress = prog;
         this.ringColor = '#22c55e';
         this.onNextProgress?.(prog);
-        this.onTelemetry?.(`🖐 张掌切下一题 (${Math.round(prog * 100)}%)`, 'next');
+        this.onTelemetry?.(`🖐 张掌下一题 (${Math.round(prog * 100)}%)`, 'next');
 
         if (prog >= 1 && !this.nextTriggered) {
           this.nextTriggered = true;
@@ -577,7 +588,7 @@ export class QuizHandTracker {
         this.nextTriggered = false;
         this.ringProgress = 0;
         this.onNextProgress?.(0);
-        this.onTelemetry?.('🖐 张开五指 / 挥手 → 下一题', 'ready');
+        this.onTelemetry?.(`🖐 张开五指切题 (当前${fourCount}指)`, 'ready');
       }
     }
   }

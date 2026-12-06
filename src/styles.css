@@ -1322,51 +1322,49 @@ body {
 
   .question-meta {
     gap: 8px;
+    flex-wrap: nowrap;
   }
 
   .q-prompt {
-    font-size: 13.5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none;
   }
 
   .diagram-stage {
-    padding: 12px;
-    min-height: 190px;
-    max-height: 36dvh;
+    padding: 10px;
+    min-height: 175px;
+    max-height: 32dvh;
     border-radius: var(--radius-md);
   }
 
   .q-image {
-    max-height: calc(36dvh - 24px);
+    max-height: calc(32dvh - 20px);
   }
 
   .options-grid {
-    gap: 9px;
-  }
-
-  .option-card {
-    padding: 11px 12px 15px;
-    gap: 6px;
-  }
-
-  .option-letter {
-    font-size: 15.5px;
-  }
-
-  .option-text {
-    font-size: 13px;
-  }
-
-  .action-bar {
-    padding: 10px 12px;
     gap: 8px;
   }
 
+  .option-card {
+    padding: 10px 11px 14px;
+    gap: 5px;
+  }
+
+  .option-letter {
+    font-size: 15px;
+  }
+
+  .option-text {
+    font-size: 12.5px;
+  }
+
+  .action-bar {
+    padding: 9px 11px;
+    gap: 7px;
+  }
+
   .action-hint {
-    font-size: 12px;
-    line-height: 1.35;
+    font-size: 11.5px;
+    line-height: 1.3;
   }
 
   .action-buttons {
@@ -1376,7 +1374,7 @@ body {
   .confirm-btn,
   .next-btn {
     width: 100%;
-    padding: 10px 14px;
+    padding: 9px 14px;
     font-size: 14px;
   }
 
@@ -1386,9 +1384,10 @@ body {
     display: none;
   }
 
-  /* Camera Card: hidden when idle on mobile; floats as draggable portrait PiP when live/loading */
+  /* Mobile Camera Dock: sits cleanly right below Topbar (near front lens), ZERO overlap on diagram or A/B/C/D! */
   .hud-column {
     position: static;
+    order: -1;
   }
 
   .camera-card {
@@ -1396,68 +1395,65 @@ body {
   }
 
   .camera-card.pip-active {
-    display: flex;
-    position: fixed;
-    right: 12px;
-    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-    width: 126px;
-    padding: 0;
-    gap: 0;
-    border-radius: 16px;
-    overflow: hidden;
-    z-index: 35;
-    border: 1.5px solid rgba(245, 184, 65, 0.55);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.4);
-    touch-action: none;
-    user-select: none;
-  }
-
-  .camera-card.pip-active .hud-card-head {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    right: 6px;
-    z-index: 5;
-    padding: 0;
-    cursor: grab;
-  }
-
-  .camera-card.pip-active .hud-title,
-  .camera-card.pip-active .camera-status-msg {
-    display: none;
-  }
-
-  .camera-card.pip-active .status-pill {
-    font-size: 10px;
-    padding: 2px 6px;
-    backdrop-filter: blur(6px);
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid rgba(245, 184, 65, 0.48);
+    background: var(--surface);
   }
 
   .camera-card.pip-active .camera-viewport {
-    aspect-ratio: 3 / 4;
-    border: none;
-    border-radius: 0;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 124px;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+  }
+
+  .camera-card.pip-active .hud-card-head {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+  }
+
+  .camera-card.pip-active .hud-title {
+    font-size: 12.5px;
+  }
+
+  .camera-card.pip-active .camera-status-msg {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--text-muted);
   }
 
   .camera-card.pip-active .telemetry-pill {
-    left: 5px;
-    right: 5px;
-    bottom: 5px;
-    font-size: 10.5px;
-    padding: 4px 6px;
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    font-size: 10px;
+    padding: 3px 5px;
   }
 
   .camera-card.pip-active .model-progress {
-    padding: 10px;
+    padding: 6px;
+    gap: 4px;
   }
 
   .camera-card.pip-active .mp-stage {
-    font-size: 10.5px;
+    font-size: 10px;
     text-align: center;
   }
 
   .camera-card.pip-active .mp-detail {
-    font-size: 10px;
+    font-size: 9.5px;
   }
 
   .drawer-grid {

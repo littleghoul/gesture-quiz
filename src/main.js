@@ -542,6 +542,9 @@ function initTracker() {
     onTelemetry: (text, kind = 'idle') => {
       dom.telemetryPill.textContent = text;
       dom.telemetryPill.className = `telemetry-pill ${kind}`;
+      if (window.innerWidth <= 980 && tracker?.running) {
+        dom.cameraStatusMsg.textContent = text;
+      }
     },
     onProgress: ({ visible, percent, stage, detail }) => {
       dom.modelProgress.classList.toggle('hidden', !visible);
@@ -620,53 +623,6 @@ function bindEvents() {
     e.stopPropagation();
     if (tracker?.running) toggleCamera();
   });
-
-  // Draggable floating PiP camera on mobile portrait screens
-  if (dom.cameraCard) {
-    let dragging = false;
-    let startX = 0;
-    let startY = 0;
-    let origLeft = 0;
-    let origTop = 0;
-
-    dom.cameraCard.addEventListener('pointerdown', (e) => {
-      if (window.innerWidth > 980 || !dom.cameraCard.classList.contains('pip-active')) return;
-      if (e.target.closest('button')) return;
-      dragging = true;
-      const rect = dom.cameraCard.getBoundingClientRect();
-      startX = e.clientX;
-      startY = e.clientY;
-      origLeft = rect.left;
-      origTop = rect.top;
-      dom.cameraCard.style.right = 'auto';
-      dom.cameraCard.style.bottom = 'auto';
-      dom.cameraCard.style.left = `${origLeft}px`;
-      dom.cameraCard.style.top = `${origTop}px`;
-      dom.cameraCard.setPointerCapture?.(e.pointerId);
-    });
-
-    dom.cameraCard.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const rect = dom.cameraCard.getBoundingClientRect();
-      const pad = 8;
-      const nextLeft = Math.max(
-        pad,
-        Math.min(window.innerWidth - rect.width - pad, origLeft + (e.clientX - startX))
-      );
-      const nextTop = Math.max(
-        pad,
-        Math.min(window.innerHeight - rect.height - pad, origTop + (e.clientY - startY))
-      );
-      dom.cameraCard.style.left = `${nextLeft}px`;
-      dom.cameraCard.style.top = `${nextTop}px`;
-    });
-
-    const endDrag = () => {
-      dragging = false;
-    };
-    dom.cameraCard.addEventListener('pointerup', endDrag);
-    dom.cameraCard.addEventListener('pointercancel', endDrag);
-  }
 
   // Mobile bottom sheet controls
   const openMobileSheet = () => {
