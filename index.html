@@ -94,6 +94,17 @@
             </div>
           </div>
 
+          <!-- Stealth Camera Active Banner (shown when camera preview box is hidden) -->
+          <div id="hidden-cam-banner" class="hidden-cam-banner hidden" role="status" aria-live="polite">
+            <div class="hcb-left">
+              <span class="hcb-dot"></span>
+              <span class="hcb-text">
+                <strong>摄像头后台识别中</strong>（画面已隐藏）· <span id="hidden-cam-telemetry">举起单手即可答题</span>
+              </span>
+            </div>
+            <button id="btn-show-cam-box" class="hcb-btn">显示画面</button>
+          </div>
+
           <!-- Crisp White Diagram Stage -->
           <div id="diagram-stage" class="diagram-stage" title="点击放大题图">
             <div id="loading-bank" class="bank-loader">
@@ -188,12 +199,15 @@
 
         <!-- Right Sidebar: Camera PiP & Gesture Guide -->
         <aside class="hud-column" aria-label="手势识别控制台">
-          <!-- Camera Viewport Card (becomes draggable floating PiP on mobile when active) -->
+          <!-- Camera Viewport Card (freely draggable when active; can be hidden while staying active) -->
           <div id="camera-card" class="hud-card camera-card">
-            <div id="pip-drag-handle" class="hud-card-head">
-              <span class="hud-title">实时手势追踪</span>
-              <span id="camera-status-pill" class="status-pill idle">未开启</span>
-              <button id="btn-pip-close" class="pip-close-btn mobile-only" title="关闭摄像头" aria-label="关闭摄像头">×</button>
+            <div id="pip-drag-handle" class="hud-card-head" title="按住可随意拖动摄像头位置">
+              <span class="hud-title"><span class="drag-grip" aria-hidden="true">⠿</span> 实时手势追踪</span>
+              <div class="cam-head-actions">
+                <span id="camera-status-pill" class="status-pill idle">未开启</span>
+                <button id="btn-hide-cam-box" class="cam-mini-btn hidden" title="隐藏摄像头框（手势识别继续运行）">隐藏框</button>
+                <button id="btn-pip-close" class="pip-close-btn mobile-only" title="关闭摄像头" aria-label="关闭摄像头">×</button>
+              </div>
             </div>
 
             <div class="camera-viewport">

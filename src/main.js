@@ -51,7 +51,12 @@ const dom = {
   cameraVideo: document.getElementById('camera-video'),
   skeletonCanvas: document.getElementById('skeleton-canvas'),
   cameraCard: document.getElementById('camera-card'),
+  pipDragHandle: document.getElementById('pip-drag-handle'),
+  btnHideCamBox: document.getElementById('btn-hide-cam-box'),
   btnPipClose: document.getElementById('btn-pip-close'),
+  hiddenCamBanner: document.getElementById('hidden-cam-banner'),
+  hiddenCamTelemetry: document.getElementById('hidden-cam-telemetry'),
+  btnShowCamBox: document.getElementById('btn-show-cam-box'),
   cameraPlaceholder: document.getElementById('camera-placeholder'),
   btnStartCamCard: document.getElementById('btn-start-cam-card'),
   cameraStatusPill: document.getElementById('camera-status-pill'),
@@ -110,6 +115,13 @@ const state = {
 };
 
 let tracker = null;
+let cameraStealth = false;
+
+function setCameraStealth(hidden) {
+  cameraStealth = Boolean(hidden);
+  dom.cameraCard?.classList.toggle('cam-stealth', cameraStealth);
+  dom.hiddenCamBanner?.classList.toggle('hidden', !cameraStealth);
+}
 
 function loadSavedProgress() {
   try {
@@ -535,15 +547,24 @@ function initTracker() {
       dom.btnCameraToggle.classList.toggle('is-live', isLive);
       dom.cameraBtnLabel.textContent = isLive ? '关闭手势' : '开启手势';
       dom.cameraCard?.classList.toggle('pip-active', isLive);
+      dom.btnHideCamBox?.classList.toggle('hidden', !isLive);
       if (!isLive) {
+        setCameraStealth(false);
+        dom.cameraCard?.classList.remove('is-floating');
+        if (dom.cameraCard) {
+          dom.cameraCard.style.left = '';
+          dom.cameraCard.style.top = '';
+          dom.cameraCard.style.right = '';
+          dom.cameraCard.style.bottom = '';
+        }
         dom.cameraPlaceholder.classList.remove('hidden');
       }
     },
     onTelemetry: (text, kind = 'idle') => {
       dom.telemetryPill.textContent = text;
       dom.telemetryPill.className = `telemetry-pill ${kind}`;
-      if (window.innerWidth <= 980 && tracker?.running) {
-        dom.cameraStatusMsg.textContent = text;
+      if (dom.hiddenCamTelemetry) {
+        dom.hiddenCamTelemetry.textContent = text;
       }
     },
     onProgress: ({ visible, percent, stage, detail }) => {
@@ -619,10 +640,76 @@ function bindEvents() {
 
   dom.btnCameraToggle.addEventListener('click', toggleCamera);
   dom.btnStartCamCard.addEventListener('click', toggleCamera);
+  dom.btnHideCamBox?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setCameraStealth(true);
+  });
+  dom.btnShowCamBox?.addEventListener('click', () => {
+    setCameraStealth(false);
+  });
   dom.btnPipClose?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (tracker?.running) toggleCamera();
   });
+
+  // Free-drag camera card anywhere on screen (mobile & desktop when camera is active)
+  if (dom.cameraCard) {
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
+
+    dom.cameraCard.addEventListener('pointerdown', (e) => {
+      if (!dom.cameraCard.classList.contains('pip-active') || cameraStealth) return;
+      if (e.target.closest('button')) return;
+      // On desktop, drag via header or video area; on mobile, drag anywhere on the PiP card
+      if (window.innerWidth > 980 && !e.target.closest('#pip-drag-handle') && !e.target.closest('.camera-viewport')) {
+        return;
+      }
+
+      dragging = true;
+      const rect = dom.cameraCard.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+
+      if (window.innerWidth > 980) {
+        dom.cameraCard.classList.add('is-floating');
+      }
+      dom.cameraCard.classList.add('is-dragging');
+      dom.cameraCard.style.right = 'auto';
+      dom.cameraCard.style.bottom = 'auto';
+      dom.cameraCard.style.left = `${origLeft}px`;
+      dom.cameraCard.style.top = `${origTop}px`;
+      dom.cameraCard.setPointerCapture?.(e.pointerId);
+    });
+
+    dom.cameraCard.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = dom.cameraCard.getBoundingClientRect();
+      const pad = 8;
+      const nextLeft = Math.max(
+        pad,
+        Math.min(window.innerWidth - rect.width - pad, origLeft + (e.clientX - startX))
+      );
+      const nextTop = Math.max(
+        pad,
+        Math.min(window.innerHeight - rect.height - pad, origTop + (e.clientY - startY))
+      );
+      dom.cameraCard.style.left = `${nextLeft}px`;
+      dom.cameraCard.style.top = `${nextTop}px`;
+    });
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      dom.cameraCard.classList.remove('is-dragging');
+    };
+    dom.cameraCard.addEventListener('pointerup', endDrag);
+    dom.cameraCard.addEventListener('pointercancel', endDrag);
+  }
 
   // Mobile bottom sheet controls
   const openMobileSheet = () => {

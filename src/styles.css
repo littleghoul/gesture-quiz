@@ -57,7 +57,7 @@ body {
 
 .pip-close-btn {
   border: none;
-  background: rgba(11, 14, 20, 0.72);
+  background: rgba(11, 14, 20, 0.78);
   color: var(--text);
   width: 24px;
   height: 24px;
@@ -67,6 +67,134 @@ body {
   cursor: pointer;
   display: grid;
   place-items: center;
+}
+
+.cam-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.drag-grip {
+  color: var(--text-dim);
+  margin-right: 3px;
+  font-size: 13px;
+  cursor: grab;
+}
+
+.cam-mini-btn {
+  border: 1px solid var(--border-strong);
+  background: rgba(11, 14, 20, 0.78);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+.cam-mini-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Stealth Camera Active Banner */
+.hidden-cam-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  color: #dcfce7;
+  font-size: 12.5px;
+}
+
+.hcb-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hcb-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--correct);
+  box-shadow: 0 0 8px var(--correct);
+  flex-shrink: 0;
+  animation: pulse 1.6s infinite;
+}
+
+.hcb-text {
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hcb-btn {
+  border: 1px solid rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.22);
+  color: #bbf7d0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hcb-btn:hover {
+  background: rgba(34, 197, 94, 0.32);
+}
+
+/* Detached free-floating camera on desktop/mobile */
+.camera-card.is-floating {
+  position: fixed !important;
+  z-index: 42;
+  width: 280px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(245, 184, 65, 0.45);
+  border-color: rgba(245, 184, 65, 0.55);
+  touch-action: none;
+  user-select: none;
+}
+
+.camera-card.pip-active .hud-card-head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.camera-card.is-dragging .hud-card-head {
+  cursor: grabbing;
+}
+
+/* Keep video alive in background while visually hiding camera frame */
+.camera-card.cam-stealth {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 2px !important;
+  height: 2px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  opacity: 0.001 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  z-index: -1 !important;
 }
 
 /* Mobile Bottom Sheet */
@@ -1395,43 +1523,48 @@ body {
   }
 
   .camera-card.pip-active {
-    display: grid;
-    grid-template-columns: 124px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-items: center;
-    column-gap: 12px;
-    row-gap: 4px;
-    padding: 8px 10px;
-    margin-bottom: 10px;
-    border-radius: var(--radius-md);
-    border: 1.5px solid rgba(245, 184, 65, 0.48);
-    background: var(--surface);
+    display: flex;
+    position: fixed;
+    top: 96px;
+    right: 12px;
+    width: 132px;
+    padding: 0;
+    gap: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    z-index: 42;
+    border: 1.5px solid rgba(245, 184, 65, 0.6);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.4);
+    touch-action: none;
+    user-select: none;
   }
 
   .camera-card.pip-active .camera-viewport {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    width: 124px;
-    aspect-ratio: 4 / 3;
-    border-radius: 10px;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border: none;
+    border-radius: 0;
   }
 
   .camera-card.pip-active .hud-card-head {
-    grid-column: 2;
-    grid-row: 1;
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    right: 5px;
+    z-index: 5;
     padding: 0;
+    gap: 4px;
   }
 
-  .camera-card.pip-active .hud-title {
-    font-size: 12.5px;
-  }
-
+  .camera-card.pip-active .hud-title,
+  .camera-card.pip-active .status-pill,
   .camera-card.pip-active .camera-status-msg {
-    grid-column: 2;
-    grid-row: 2;
-    font-size: 11.5px;
-    line-height: 1.35;
-    color: var(--text-muted);
+    display: none;
+  }
+
+  .camera-card.pip-active .cam-head-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .camera-card.pip-active .telemetry-pill {
@@ -1443,8 +1576,8 @@ body {
   }
 
   .camera-card.pip-active .model-progress {
-    padding: 6px;
-    gap: 4px;
+    padding: 8px;
+    gap: 5px;
   }
 
   .camera-card.pip-active .mp-stage {
