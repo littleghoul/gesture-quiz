@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>隔空手势刷题 · 图形推理智测台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1" />
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v6" />
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" />
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">手势刷题</h1>
+            <span id="bank-name-badge" class="brand-sub">图形推理 · 加载中</span>
+          </div>
+        </div>
+
+        <div class="metrics-strip" aria-label="刷题统计">
+          <div class="metric-pill">
+            <span class="metric-label">进度</span>
+            <strong id="stat-progress" class="metric-val mono">0 / 0</strong>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-label">正确率</span>
+            <strong id="stat-accuracy" class="metric-val mono">--%</strong>
+          </div>
+          <div class="metric-pill streak-pill">
+            <span class="metric-label">连胜</span>
+            <strong id="stat-streak" class="metric-val mono">0</strong>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="mode-switch" role="tablist" aria-label="刷题模式">
+            <button class="mode-btn active" data-mode="sequential" role="tab">顺序</button>
+            <button class="mode-btn" data-mode="random" role="tab">随机</button>
+            <button class="mode-btn" data-mode="wrong" role="tab">
+              错题 <span id="wrong-count-badge" class="count-dot">0</span>
+            </button>
+          </div>
+
+          <button id="btn-drawer" class="icon-btn" title="答题卡 (题号跳转)">
+            <span>题卡</span>
+          </button>
+
+          <label class="icon-btn file-btn" title="导入本地 JSON 题库">
+            <span>导入</span>
+            <input id="input-import-json" type="file" accept=".json,application/json" hidden />
+          </label>
+
+          <button id="btn-mute" class="icon-btn desktop-only" title="开关提示音效" aria-label="开关提示音效">
+            <span id="mute-label">音效开</span>
+          </button>
+
+          <button id="btn-mobile-sheet" class="icon-btn mobile-only" title="模式、手势说明与设置">
+            <span>菜单</span>
+          </button>
+
+          <button id="btn-camera-toggle" class="primary-btn">
+            <span class="cam-dot"></span>
+            <span id="camera-btn-label">开启手势</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Grid -->
+      <main class="workspace">
+        <!-- Left / Center: Question Stage -->
+        <section class="quiz-column" aria-label="答题区域">
+          <!-- Question Meta Header -->
+          <div class="question-meta">
+            <div class="meta-left">
+              <span id="q-number" class="q-badge mono">#001</span>
+              <span id="q-prompt" class="q-prompt">请观察题图，选择最符合图形变化规律的一项。</span>
+            </div>
+            <div class="meta-nav">
+              <button id="btn-prev" class="nav-chip" title="上一题 (←)">上一题</button>
+              <button id="btn-skip" class="nav-chip" title="下一题 (→)">下一题</button>
+            </div>
+          </div>
+
+          <!-- Crisp White Diagram Stage -->
+          <div id="diagram-stage" class="diagram-stage" title="点击放大题图">
+            <div id="loading-bank" class="bank-loader">
+              <div class="spinner"></div>
+              <p id="loading-bank-text">正在加载 399 道图形推理题库…</p>
+            </div>
+            <img id="q-image" class="q-image hidden" alt="图形推理题图" />
+            <div id="empty-wrong-state" class="empty-state hidden">
+              <p class="empty-title">当前没有错题记录</p>
+              <p class="empty-desc">答错的题目会自动收录到这里，方便针对性复盘。</p>
+              <button id="btn-back-seq" class="primary-btn">返回顺序刷题</button>
+            </div>
+          </div>
+
+          <!-- 4 Gesture-Mapped Options -->
+          <div id="options-grid" class="options-grid" role="radiogroup" aria-label="题目选项">
+            <button class="option-card" data-option="A" data-fingers="1">
+              <div class="option-head">
+                <span class="finger-tag"><span class="finger-num mono">1</span>指</span>
+                <span class="option-letter mono">A</span>
+                <span class="option-status-tag"></span>
+              </div>
+              <div class="option-text" id="opt-text-A">见题图</div>
+              <div class="confirm-bar-track">
+                <div class="confirm-bar-fill"></div>
+              </div>
+            </button>
+
+            <button class="option-card" data-option="B" data-fingers="2">
+              <div class="option-head">
+                <span class="finger-tag"><span class="finger-num mono">2</span>指</span>
+                <span class="option-letter mono">B</span>
+                <span class="option-status-tag"></span>
+              </div>
+              <div class="option-text" id="opt-text-B">见题图</div>
+              <div class="confirm-bar-track">
+                <div class="confirm-bar-fill"></div>
+              </div>
+            </button>
+
+            <button class="option-card" data-option="C" data-fingers="3">
+              <div class="option-head">
+                <span class="finger-tag"><span class="finger-num mono">3</span>指</span>
+                <span class="option-letter mono">C</span>
+                <span class="option-status-tag"></span>
+              </div>
+              <div class="option-text" id="opt-text-C">见题图</div>
+              <div class="confirm-bar-track">
+                <div class="confirm-bar-fill"></div>
+              </div>
+            </button>
+
+            <button class="option-card" data-option="D" data-fingers="4">
+              <div class="option-head">
+                <span class="finger-tag"><span class="finger-num mono">4</span>指</span>
+                <span class="option-letter mono">D</span>
+                <span class="option-status-tag"></span>
+              </div>
+              <div class="option-text" id="opt-text-D">见题图</div>
+              <div class="confirm-bar-track">
+                <div class="confirm-bar-fill"></div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Action Bar -->
+          <div class="action-bar">
+            <div id="action-hint" class="action-hint">
+              伸出 <strong>1 / 2 / 3 / 4</strong> 指预选选项，<strong>握拳 ✊</strong> 锁定答案（也支持点击或键盘 1-4 / Enter）
+            </div>
+            <div class="action-buttons">
+              <button id="btn-confirm" class="confirm-btn" disabled>
+                <span id="confirm-btn-text">握拳 / 确认答案</span>
+              </button>
+              <button id="btn-next-main" class="next-btn hidden">
+                <span class="next-progress-bg" id="next-progress-bg"></span>
+                <span class="next-btn-label" id="next-btn-text">🖐 张掌 / 下一题</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Explanation Panel (Revealed after confirm) -->
+          <section id="explanation-card" class="explanation-card hidden" aria-live="polite">
+            <div class="exp-header">
+              <div id="exp-verdict" class="exp-verdict">回答正确</div>
+              <div id="exp-answer-badge" class="exp-answer-badge mono">正确答案：D</div>
+            </div>
+            <p id="exp-body" class="exp-body"></p>
+            <div id="exp-images" class="exp-images"></div>
+          </section>
+        </section>
+
+        <!-- Right Sidebar: Camera PiP & Gesture Guide -->
+        <aside class="hud-column" aria-label="手势识别控制台">
+          <!-- Camera Viewport Card (becomes draggable floating PiP on mobile when active) -->
+          <div id="camera-card" class="hud-card camera-card">
+            <div id="pip-drag-handle" class="hud-card-head">
+              <span class="hud-title">实时手势追踪</span>
+              <span id="camera-status-pill" class="status-pill idle">未开启</span>
+              <button id="btn-pip-close" class="pip-close-btn mobile-only" title="关闭摄像头" aria-label="关闭摄像头">×</button>
+            </div>
+
+            <div class="camera-viewport">
+              <video id="camera-video" autoplay playsinline muted></video>
+              <canvas id="skeleton-canvas"></canvas>
+
+              <div id="camera-placeholder" class="camera-placeholder">
+                <div class="placeholder-icon">✋</div>
+                <p class="placeholder-title">隔空手势答题</p>
+                <p class="placeholder-sub">本地 MediaPipe 五指识别，画面仅在本机运行，不上传服务器</p>
+                <button id="btn-start-cam-card" class="primary-btn">开启前置摄像头</button>
+              </div>
+
+              <!-- Model Loading Progress Overlay -->
+              <div id="model-progress" class="model-progress hidden">
+                <div id="model-progress-stage" class="mp-stage">加载手势模型…</div>
+                <div class="mp-track">
+                  <div id="model-progress-bar" class="mp-bar"></div>
+                </div>
+                <div id="model-progress-detail" class="mp-detail mono">0%</div>
+              </div>
+
+              <!-- Live Telemetry Pill -->
+              <div id="telemetry-pill" class="telemetry-pill idle">等待开启摄像头</div>
+            </div>
+
+            <p id="camera-status-msg" class="camera-status-msg">
+              手势未开启 · 支持点击或键盘 1-4 / Enter
+            </p>
+          </div>
+
+          <!-- Gesture Legend Card -->
+          <div class="hud-card legend-card">
+            <div class="hud-card-head">
+              <span class="hud-title">手势指令表</span>
+              <span class="hud-sub">单手面向镜头</span>
+            </div>
+            <div class="legend-grid">
+              <div class="legend-item" data-legend="A">
+                <span class="legend-gesture">☝️</span>
+                <div class="legend-info">
+                  <strong>1 指</strong>
+                  <span>选择 A</span>
+                </div>
+              </div>
+              <div class="legend-item" data-legend="B">
+                <span class="legend-gesture">✌️</span>
+                <div class="legend-info">
+                  <strong>2 指</strong>
+                  <span>选择 B</span>
+                </div>
+              </div>
+              <div class="legend-item" data-legend="C">
+                <span class="legend-gesture">🤟</span>
+                <div class="legend-info">
+                  <strong>3 指</strong>
+                  <span>选择 C</span>
+                </div>
+              </div>
+              <div class="legend-item" data-legend="D">
+                <span class="legend-gesture">🖖</span>
+                <div class="legend-info">
+                  <strong>4 指（收拇指）</strong>
+                  <span>选择 D</span>
+                </div>
+              </div>
+              <div class="legend-item legend-wide" data-legend="fist">
+                <span class="legend-gesture">✊</span>
+                <div class="legend-info">
+                  <strong>握拳保持 0.5 秒</strong>
+                  <span>锁定并提交当前选项</span>
+                </div>
+              </div>
+              <div class="legend-item legend-wide" data-legend="next">
+                <span class="legend-gesture">🖐</span>
+                <div class="legend-info">
+                  <strong>张开五指 / 挥手</strong>
+                  <span>答题时为安全空档 · 看完解析切下一题</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Preferences Card -->
+          <div class="hud-card prefs-card">
+            <label class="toggle-row">
+              <span>答对自动切下一题 (1.8秒)</span>
+              <input id="toggle-auto-next" type="checkbox" />
+              <span class="switch-track"></span>
+            </label>
+            <div class="prefs-footer">
+              <button id="btn-reset-progress" class="ghost-danger-btn">清空刷题记录</button>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Question Map Slide-over Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+    <aside id="question-drawer" class="drawer hidden" aria-label="答题卡">
+      <div class="drawer-head">
+        <div>
+          <h2>答题卡</h2>
+          <p id="drawer-summary" class="drawer-sub">已答 0 / 399 题</p>
+        </div>
+        <button id="btn-close-drawer" class="icon-btn" aria-label="关闭答题卡">关闭</button>
+      </div>
+      <div class="drawer-filters">
+        <button class="filter-chip active" data-filter="all">全部</button>
+        <button class="filter-chip" data-filter="unanswered">未做</button>
+        <button class="filter-chip" data-filter="wrong">错题</button>
+        <button class="filter-chip" data-filter="correct">已对</button>
+      </div>
+      <div id="drawer-grid" class="drawer-grid"></div>
+    </aside>
+
+    <!-- Mobile Bottom Sheet (Mode, Gesture Guide & Settings) -->
+    <div id="mobile-sheet-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+    <section id="mobile-sheet" class="mobile-sheet hidden" aria-label="刷题菜单与手势说明">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="drawer-head">
+        <h2>刷题设置与手势说明</h2>
+        <button id="btn-close-sheet" class="icon-btn">完成</button>
+      </div>
+      <div class="sheet-section">
+        <div class="sheet-label">刷题模式</div>
+        <div class="mode-switch sheet-mode-switch" role="tablist">
+          <button class="mode-btn active" data-mode="sequential" role="tab">顺序刷题</button>
+          <button class="mode-btn" data-mode="random" role="tab">随机刷题</button>
+          <button class="mode-btn" data-mode="wrong" role="tab">错题本</button>
+        </div>
+      </div>
+      <div class="sheet-section">
+        <div class="sheet-label">手势指令（单手面向镜头）</div>
+        <div class="sheet-legend-list">
+          <span>☝️ 1指 → A</span>
+          <span>✌️ 2指 → B</span>
+          <span>🤟 3指 → C</span>
+          <span>🖖 4指(收拇指) → D</span>
+          <span>✊ 握拳0.5s → 确认</span>
+          <span>🖐 五指张掌 → 空档 / 下一题</span>
+        </div>
+      </div>
+      <div class="sheet-section sheet-actions">
+        <button id="btn-sheet-drawer" class="icon-btn">打开答题卡</button>
+        <label class="icon-btn file-btn">
+          <span>导入 JSON 题库</span>
+          <input id="input-import-json-mobile" type="file" accept=".json,application/json" hidden />
+        </label>
+        <button id="btn-sheet-mute" class="icon-btn">音效开</button>
+      </div>
+      <div class="sheet-section">
+        <label class="toggle-row">
+          <span>答对自动切下一题 (1.8秒)</span>
+          <input id="toggle-auto-next-mobile" type="checkbox" />
+          <span class="switch-track"></span>
+        </label>
+        <div class="prefs-footer" style="margin-top: 10px;">
+          <button id="btn-reset-progress-mobile" class="ghost-danger-btn">清空刷题记录</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Image Zoom Lightbox -->
+    <div id="lightbox" class="lightbox hidden" role="dialog" aria-label="放大查看题图">
+      <img id="lightbox-img" alt="放大题图" />
+      <span class="lightbox-tip">点击任意处关闭</span>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
